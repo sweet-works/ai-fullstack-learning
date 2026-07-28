@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>SSE 流式演示</title>
+</head>
+<body>
+  <h3>Fetch + ReadableStream（Vercel AI SDK底层方案，重点掌握）</h3>
+  <button onclick="streamByFetch()">开始 Fetch 流</button>
+  <div id="fetchResult" style="white-space:pre-wrap;border:1px solid #ccc;padding:10px;height:200px;overflow:auto;"></div>
+
+  <h3 style="margin-top:30px;">原生 EventSource 方案</h3>
+    <button onclick="streamByEventSource()">开始 EventSource 流</button>
+  <div id="esResult" style="white-space:pre-wrap;border:1px solid #ccc;padding:10px;height:200px;overflow:auto;"></div>
+
+<script>
+// 方案1 Fetch流
+async function streamByFetch() {
+  const res = await fetch('http://localhost:3000/stream/sse')
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  const dom = document.getElementById('fetchResult')
+  
+  while(true) {
+    const { done, value } = await reader.read()
+    console.log('streamByFetch', decoder.decode(value))
+    if(done) break
+    dom.innerText += decoder.decode(value)
+  }
+}
+
+// 方案2 EventSource
+function streamByEventSource() {
+  const es = new EventSource('http://localhost:3000/stream/sse')
+  const dom = document.getElementById('esResult')
+  es.onmessage = (e) => {
+    console.log('onmessage', e.data)
+    dom.innerText += e.data
+    if(e.data === '[DONE]') es.close()
+  }
+}
+
+// streamByFetch()
+// streamByEventSource()
+</script>
+</body>
+</html>
